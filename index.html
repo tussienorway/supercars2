@@ -433,6 +433,54 @@
     }
     .shop-tabs button { padding: 6px 14px; font-size: 0.8rem; }
 
+    /* Pause button for touch devices */
+    #pauseBtn {
+      pointer-events: auto;
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      top: 66px;
+      padding: 5px 9px;
+      font-size: 0.74rem;
+      z-index: 15;
+      display: none;
+    }
+    @media (pointer: coarse) {
+      #pauseBtn.ingame { display: block; }
+      /* 2P split HUD sits in the top corners; keep the pause button clear of the minimap at the bottom */
+      body.two-player #pauseBtn.ingame { top: auto; bottom: 104px; }
+    }
+
+    /* Short landscape screens (phones): keep menus fully reachable */
+    @media (max-height: 380px) {
+      .subtitle { display: none; }
+      .logo { font-size: 1.4rem; }
+    }
+
+    @media (max-height: 520px) {
+      .overlay { justify-content: flex-start; padding: 8px; }
+      .logo { font-size: 1.7rem; margin-top: 2px; }
+      .subtitle { margin: 2px 0 6px; }
+      .card { padding: 9px 12px; }
+      .controls-two { gap: 6px; margin-top: 6px; font-size: 0.74rem; }
+      .ctrl-box { padding: 5px 9px; line-height: 1.45; }
+      .btn-row { margin-top: 8px; }
+      button { padding: 8px 14px; }
+      .shop-item { padding: 6px 9px; }
+    }
+
+    /* Touch controls: keep HUD readable above the buttons (1P) */
+    @media (pointer: coarse) {
+      #hud .hud-bottom { padding-bottom: 70px; }
+      #touchControls { padding: 8px 10px; }
+      .tbtn { width: 50px; height: 50px; }
+      .tbtn.small { width: 42px; height: 42px; }
+    }
+    @media (pointer: coarse) and (max-height: 520px) {
+      #hud { padding: 8px 10px; }
+      #hud .hud-bottom { padding-bottom: 60px; }
+    }
+
     .records-badge {
       display: inline-block;
       background: rgba(56,189,248,0.14);
@@ -450,6 +498,7 @@
     <canvas id="game" width="960" height="600"></canvas>
 
     <button id="audioBtn" class="secondary">🔊 Lyd: PÅ</button>
+    <button id="pauseBtn" class="secondary" aria-label="Pause">⏸ Pause</button>
 
     <!-- 1P HUD -->
     <div id="hud" class="hidden">
@@ -635,6 +684,7 @@
     <div id="pauseScreen" class="overlay hidden">
       <div class="card" style="max-width:400px;text-align:center;">
         <h2 style="color:#fde047;margin:0 0 10px;">PAUSE</h2>
+        <p style="color:#94a3b8;font-size:0.8rem;margin:0;">Trykk <kbd>P</kbd> eller <kbd>Esc</kbd> for å fortsette</p>
         <div class="btn-row">
           <button id="resumeBtn">Fortsett</button>
           <button id="quitBtn" class="danger">Avslutt til Meny</button>
@@ -662,6 +712,7 @@
   const shopScreen = el('shopScreen');
   const endScreen = el('endScreen');
   const pauseScreen = el('pauseScreen');
+  const pauseBtn = el('pauseBtn');
   const countdownEl = el('countdown');
   const audioBtn = el('audioBtn');
   const touchControls = el('touchControls');
@@ -739,6 +790,7 @@
     }
     toggle() {
       this.enabled = !this.enabled;
+      try { localStorage.setItem(SOUND_KEY, this.enabled ? 'on' : 'off'); } catch (_) { /* ignore */ }
       audioBtn.textContent = this.enabled ? '🔊 Lyd: PÅ' : '🔇 Lyd: AV';
       if (!this.enabled && this.engineGain && this.ctx) {
         this.engineGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
@@ -828,6 +880,8 @@
     }
   }
   const sfx = new SoundEngine();
+  const SOUND_KEY = 'supercars2_sound_v1';
+  try { if (localStorage.getItem(SOUND_KEY) === 'off') sfx.toggle(); } catch (_) { /* ignore */ }
 
   // ---------- TRACK DEFINITIONS ----------
   const TRACKS = [
@@ -1252,6 +1306,7 @@
 
   function resetChampionship(playersCount, startTrackIdx = 0) {
     numPlayers = playersCount;
+    document.body.classList.toggle('two-player', playersCount === 2);
     currentTrackIndex = startTrackIdx;
     playerStates = [makePlayerState('SPILLER 1')];
     if (numPlayers === 2) playerStates.push(makePlayerState('SPILLER 2'));
@@ -1323,7 +1378,8 @@
         nitro: isHuman ? ps.nitro : 0,
         nitroTimer: 0, oilSpinTimer: 0,
         fireCooldown: 0, mineCooldown: 0,
-        aiLane: latOff, aiLaneTimer: 1 + Math.random() * 2, aiStuckTimer: 0,
+        aiLane: latOff, aiLaneTimer: 1 + Math.random() * 2, aiStuckTimer: 0, aiStuckPhase: 0,
+        aiFireTimer: 1.2 + Math.random() * 1.5, aiDropTimer: 2.5 + Math.random() * 2,
         lastSkidTime: 0, hitFlash: 0, wrongWay: false,
         engineLv: isHuman ? ps.engineLv : Math.min(5, 1 + Math.floor(currentTrack.index * 0.8)),
         gripLv: isHuman ? ps.gripLv : Math.min(5, 1 + currentTrack.index)
@@ -1337,6 +1393,12 @@
     const h1 = cars.find(c => c.humanSlot === 1) || h0;
     cams[0] = { x: h0.x, y: h0.y, shake: 0 };
     cams[1] = { x: h1.x, y: h1.y, shake: 0 };
+  }
+
+  function syncPauseBtn() {
+    const inRace = mode === 'race' || mode === 'countdown' || mode === 'pause';
+    pauseBtn.classList.toggle('ingame', inRace);
+    pauseBtn.textContent = mode === 'pause' ? '▶ Fortsett' : '⏸ Pause';
   }
 
   function hideAllOverlays() {
@@ -1358,6 +1420,7 @@
     titleScreen.classList.remove('hidden');
     hud.classList.add('hidden');
     sfx.updateEngine(0, false);
+    syncPauseBtn();
   }
 
   function startRace(trackIdx) {
@@ -1376,6 +1439,7 @@
     countdownTimer = 3.2;
     lastBeepSec = 4;
     if (numPlayers === 1) updateHud();
+    syncPauseBtn();
   }
 
   // ---------- INPUT ----------
@@ -1397,7 +1461,7 @@
     sfx.unlock();
     if (!keys[k]) {
       if (k === 'm') sfx.toggle();
-      if (k === 'p' && (mode === 'race' || mode === 'pause')) togglePause();
+      if ((k === 'p' || k === 'escape') && (mode === 'race' || mode === 'pause')) togglePause();
       if (mode === 'race') {
         if (numPlayers === 1) {
           if (k === ' ' || k === 'f') handleAction(0, 'missile');
@@ -1417,6 +1481,18 @@
     keys[k] = true;
   });
   window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+  // Clear held keys when the window loses focus, and auto-pause an active race
+  function releaseAllInput() {
+    for (const k in keys) keys[k] = false;
+    touchState.up = touchState.down = touchState.left = touchState.right = false;
+  }
+  function autoPause() {
+    releaseAllInput();
+    if (mode === 'race') togglePause();
+  }
+  window.addEventListener('blur', autoPause);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
 
   // Touch buttons binding
   document.querySelectorAll('.tbtn').forEach(btn => {
@@ -1447,7 +1523,9 @@
       pauseScreen.classList.add('hidden');
       if (numPlayers === 1) touchControls.classList.add('active');
     }
+    syncPauseBtn();
   }
+  pauseBtn.onclick = () => { sfx.unlock(); if (mode === 'race' || mode === 'pause') togglePause(); pauseBtn.blur(); };
 
   // ---------- COMBAT & FX ----------
   function addParticles(x, y, count, color, speed = 120, life = 0.45, size = 4) {
@@ -1488,7 +1566,7 @@
     mines.push({
       x: car.x - Math.cos(car.angle) * 24,
       y: car.y - Math.sin(car.angle) * 24,
-      owner: car, armTimer: 0.65, life: 25
+      owner: car, armTimer: 0.9, life: 25
     });
     if (car.isPlayer) sfx.mine();
   }
@@ -1807,18 +1885,38 @@
       }
     }
 
-    if (car.speed < 25) car.aiStuckTimer += dt; else car.aiStuckTimer = 0;
-    if (car.aiStuckTimer > 1.2) { throttle = -0.7; steer = -steer; }
+    // Stuck recovery: reverse briefly while turning, then drive forward again.
+    // (Previously the car kept reversing for as long as it was slow, which trapped AI cars.)
+    if (car.aiStuckPhase > 0) {
+      car.aiStuckPhase -= dt;
+      throttle = -0.7; steer = -steer;
+      if (car.aiStuckPhase <= 0) { car.aiStuckPhase = 0; car.aiStuckTimer = -0.6; }
+    } else {
+      if (car.speed < 25) car.aiStuckTimer += dt; else car.aiStuckTimer = Math.max(0, car.aiStuckTimer - dt * 2);
+      if (car.aiStuckTimer > 1.2) { car.aiStuckPhase = 0.7; car.aiStuckTimer = 0; }
+    }
 
-    if (!car.isDemo && !car.finished) {
+    car.aiFireTimer -= dt;
+    car.aiDropTimer -= dt;
+    // Grace period at the start of each race so nobody gets blown up off the grid
+    if (!car.isDemo && !car.finished && raceTime > 4.0) {
       for (const other of cars) {
-        if (other === car || other.dead) continue;
+        if (other === car || other.dead || other.finished) continue;
         const dx = other.x - car.x, dy = other.y - car.y, d = Math.hypot(dx, dy);
-        if (d < 340 && car.missiles > 0 && car.fireCooldown <= 0) {
-          if (Math.abs(normalizeAngle(Math.atan2(dy, dx) - car.angle)) < 0.16 && Math.random() < dt * (other.isPlayer ? 0.8 : 0.4)) fireMissile(car);
+        // Missiles: per-car cooldown, and the player is only singled out moderately
+        if (d < 340 && d > 45 && car.missiles > 0 && car.fireCooldown <= 0 && car.aiFireTimer <= 0) {
+          if (Math.abs(normalizeAngle(Math.atan2(dy, dx) - car.angle)) < 0.16 && Math.random() < dt * (other.isPlayer ? 0.45 : 0.35)) {
+            fireMissile(car);
+            car.aiFireTimer = 1.6 + Math.random() * 1.6 - currentTrack.index * 0.15;
+          }
         }
-        if (d < 130 && car.mines > 0 && car.mineCooldown <= 0) {
-          if (Math.abs(normalizeAngle(Math.atan2(dy, dx) - (car.angle + Math.PI))) < 0.35 && Math.random() < dt * 0.55) dropMine(car);
+        // Mines: only when the chaser is a sensible distance behind (not bumper to bumper,
+        // which was an unavoidable hit), with a cooldown between drops
+        if (d < 150 && d > 55 && car.mines > 0 && car.mineCooldown <= 0 && car.aiDropTimer <= 0) {
+          if (Math.abs(normalizeAngle(Math.atan2(dy, dx) - (car.angle + Math.PI))) < 0.35 && Math.random() < dt * 0.45) {
+            dropMine(car);
+            car.aiDropTimer = 3.5 + Math.random() * 2.5;
+          }
         }
       }
     }
@@ -2036,7 +2134,9 @@
     for (const m of mines) {
       ctx.save(); ctx.translate(m.x, m.y);
       ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.strokeStyle = m.armTimer > 0 ? '#fde047' : '#f87171'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.strokeStyle = 'rgba(248, 113, 113, 0.35)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.stroke();
       const blink = Math.sin(performance.now() * 0.02) > 0;
       ctx.fillStyle = m.armTimer > 0 ? '#fde047' : (blink ? '#ef4444' : '#7f1d1d');
       ctx.beginPath(); ctx.arc(0, 0, 3.5, 0, Math.PI * 2); ctx.fill();
@@ -2270,6 +2370,7 @@
     sfx.updateEngine(0, false);
     hud.classList.add('hidden');
     touchControls.classList.remove('active');
+    syncPauseBtn();
 
     const ranking = updateRanking();
     const ptsTable = [10, 6, 4, 3, 2, 1];
