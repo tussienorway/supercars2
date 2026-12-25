@@ -280,17 +280,22 @@
       gap: 5px;
     }
 
-    #audioBtn {
+    .top-actions {
       pointer-events: auto;
       position: absolute;
       right: 12px;
       top: 12px;
-      padding: 5px 9px;
-      font-size: 0.74rem;
+      display: flex;
+      gap: 7px;
       z-index: 15;
     }
 
-    #hudAudioSpacer { margin-right: 92px; }
+    .top-actions button {
+      padding: 5px 9px;
+      font-size: 0.74rem;
+    }
+
+    #hudAudioSpacer { margin-right: 285px; }
 
     /* Mobile Touch Controls (shown only on coarse pointer devices during 1P race) */
     #touchControls {
@@ -491,14 +496,60 @@
       font-size: 0.76rem;
       margin-left: 6px;
     }
+
+    /* ---------- Kjørefølelse: skadevarsel + sammenlagtstilling ---------- */
+    .bar-fill.warn { background: linear-gradient(90deg, #ef4444, #f59e0b); }
+    .bar-fill.crit { background: #ef4444; animation: hpPulse 0.65s infinite alternate; }
+    @keyframes hpPulse { from { opacity: 1; } to { opacity: 0.4; } }
+
+    .std-wrap {
+      margin-top: 9px;
+      background: rgba(30, 41, 59, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 8px;
+      padding: 7px 10px;
+      text-align: left;
+    }
+    .std-title {
+      font-size: 0.64rem;
+      text-transform: uppercase;
+      letter-spacing: 0.11em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .std-row {
+      display: grid;
+      grid-template-columns: 20px 1fr auto;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      padding: 1px 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .std-row.std-me { color: #fde047; font-weight: 800; }
+    .std-row.std-me .std-pts { color: #fde047; }
+    .std-pts { color: #94a3b8; }
+    #diffBtn, #continueBtn { min-width: 0; }
+    /* Tittelskjermen har nå 6 knapper: kompakt rad + rullbar overlay så kortet aldri klippes */
+    #titleScreen { justify-content: flex-start; }
+    #titleScreen > .card { margin: auto 0; padding: 12px 16px; }
+    #titleScreen .btn-row { gap: 8px; margin-top: 10px; }
+    #titleScreen .btn-row button { padding: 8px 13px; font-size: 0.82rem; }
+    #titleScreen .logo { font-size: clamp(1.5rem, 3.4vw, 2.6rem); }
+    #titleScreen .subtitle { margin: 2px 0 8px; font-size: 0.68rem; }
+    #titleScreen .ctrl-box { padding: 8px 10px; font-size: 0.76rem; line-height: 1.45; }
+    #titleScreen .ctrl-box h4 { margin-bottom: 2px; font-size: 0.84rem; }
   </style>
 </head>
 <body>
   <div id="wrap">
     <canvas id="game" width="960" height="600"></canvas>
 
-    <button id="audioBtn" class="secondary">🔊 Lyd: PÅ</button>
-    <button id="pauseBtn" class="secondary" aria-label="Pause">⏸ Pause</button>
+    <div class="top-actions">
+      <button id="fullscreenBtn" class="secondary" aria-label="Fullskjerm">⛶ Fullskjerm</button>
+      <button id="audioBtn" class="secondary" aria-label="Slå lyd av eller på">🔊 Lyd: PÅ</button>
+      <button id="pauseBtn" class="secondary" aria-label="Pause">⏸ Pause</button>
+    </div>
 
     <!-- 1P HUD -->
     <div id="hud" class="hidden">
@@ -538,7 +589,7 @@
         <div class="hud-box">
           <div class="hud-label">Skrog / Panser</div>
           <div class="bar-wrap"><div class="bar-fill" id="hudHp" style="width:100%"></div></div>
-          <div class="hud-val" style="font-size:0.92rem;margin-top:4px;"><span id="hudSpeed">0</span> <span style="font-size:0.65rem;color:#94a3b8;">KM/T</span></div>
+          <div class="hud-val" style="font-size:0.92rem;margin-top:4px;"><span id="hudSpeed">0</span> <span style="font-size:0.65rem;color:#94a3b8;">KM/T</span> <span id="hudHb" class="hidden" style="font-size:0.6rem;color:#38bdf8;letter-spacing:0.1em;margin-left:4px;">HÅNDBREKK</span></div>
         </div>
 
         <div class="hud-box ammo-row">
@@ -552,15 +603,16 @@
     <!-- Mobile Touch Controls -->
     <div id="touchControls">
       <div class="touch-cluster">
-        <button class="tbtn" data-tk="left">◀</button>
-        <button class="tbtn" data-tk="right">▶</button>
+        <button class="tbtn" data-tk="left" aria-label="Sving venstre">◀</button>
+        <button class="tbtn" data-tk="right" aria-label="Sving høyre">▶</button>
       </div>
       <div class="touch-cluster">
-        <button class="tbtn small" data-tk="mine">💣</button>
-        <button class="tbtn small" data-tk="nitro">🔥</button>
-        <button class="tbtn small" data-tk="missile">🚀</button>
-        <button class="tbtn" data-tk="down">▼</button>
-        <button class="tbtn" data-tk="up">▲</button>
+        <button class="tbtn small" data-tk="handbrake" aria-label="Håndbrekk / sladd" style="background:linear-gradient(180deg,#38bdf8,#0284c7);color:#082f49;">🛑</button>
+        <button class="tbtn small" data-tk="mine" aria-label="Bakmine">💣</button>
+        <button class="tbtn small" data-tk="nitro" aria-label="Nitro">🔥</button>
+        <button class="tbtn small" data-tk="missile" aria-label="Missil">🚀</button>
+        <button class="tbtn" data-tk="down" aria-label="Brems / rygge">▼</button>
+        <button class="tbtn" data-tk="up" aria-label="Gass">▲</button>
       </div>
     </div>
 
@@ -577,19 +629,23 @@
         <div class="controls-two">
           <div class="ctrl-box">
             <h4 style="color:#fde047;">🏎️ Spiller 1 (Rød)</h4>
-            Kjør: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> (1P: også piltaster)<br>
-            Missil: <kbd>SPACE</kbd>/<kbd>F</kbd> • Mine: <kbd>Q</kbd>/<kbd>X</kbd> • Nitro: <kbd>E</kbd>/<kbd>C</kbd>
+            Kjør: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> (eller 🎮 Kontroller / piltaster)<br>
+            Missil: <kbd>SPACE</kbd>/<kbd>F</kbd> (🎮 RB) • Mine: <kbd>Q</kbd>/<kbd>X</kbd> (🎮 X) • Nitro: <kbd>E</kbd>/<kbd>C</kbd> (🎮 Y)<br>
+            Håndbrekk: <kbd>SHIFT</kbd> (🎮 LB) • Fullskjerm: <kbd>F11</kbd> / ⛶
           </div>
           <div class="ctrl-box">
             <h4 style="color:#38bdf8;">🚙 Spiller 2 (Blå — Splitscreen)</h4>
-            Kjør: <kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> eller piltaster<br>
-            Missil: <kbd>O</kbd>/<kbd>Enter</kbd> • Mine: <kbd>U</kbd> • Nitro: <kbd>H</kbd>
+            Kjør: <kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> (eller 🎮 Kontroller 2 / piltaster)<br>
+            Missil: <kbd>O</kbd>/<kbd>Enter</kbd> (🎮 RB) • Mine: <kbd>U</kbd> (🎮 X) • Nitro: <kbd>H</kbd> (🎮 Y)<br>
+            Håndbrekk: <kbd>B</kbd> / høyre <kbd>SHIFT</kbd> (🎮 LB)
           </div>
         </div>
         <div class="btn-row">
           <button id="start1PBtn">1 Spiller</button>
           <button id="start2PBtn" class="cyan-btn">2 Spillere (Splitscreen)</button>
+          <button id="continueBtn" class="hidden">⏩ Fortsett mesterskap</button>
           <button id="quickTrackBtn" class="secondary">Bane: 1</button>
+          <button id="diffBtn" class="secondary">Vanskelighet: MEDIUM</button>
           <button id="recordsBtn" class="secondary">🏆 Rekorder</button>
         </div>
       </div>
@@ -639,6 +695,7 @@
           <tbody id="resBody"></tbody>
         </table>
         <div id="resBonus" style="font-size:0.83rem;color:#4ade80;margin-top:6px;"></div>
+        <div id="resStandings" class="std-wrap hidden"></div>
         <div class="btn-row">
           <button id="toShopBtn">Gå til Garasjen →</button>
           <button id="retryRaceBtn" class="secondary hidden">Kjør på nytt</button>
@@ -662,6 +719,7 @@
           <span>Skrog: <strong id="shopHpLabel" style="color:#fde047;">100%</strong></span>
         </div>
         <div class="shop-grid" id="shopGrid"></div>
+        <div id="shopStandings" class="std-wrap"></div>
         <div class="btn-row">
           <button id="nextRaceBtn">Start Neste Løp 🏁</button>
         </div>
@@ -699,10 +757,18 @@
 
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
-  const W = canvas.width;   // 960
-  const H = canvas.height;  // 600
+  const W = 960;            // logisk bredde (CSS-størrelsen holdes uendret)
+  const H = 600;            // logisk høyde
   const WORLD_W = 2200;
   const WORLD_H = 1400;
+
+  // Skarp canvas på HiDPI: backbuffer skaleres med devicePixelRatio, mens all
+  // spillkode fortsatt regner i 960x600 logiske piksler. Base-transformen i ctx
+  // bevares gjennom alle ctx.save()/restore() i render-koden.
+  const DPR = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+  canvas.width = Math.round(W * DPR);
+  canvas.height = Math.round(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 
   const el = id => document.getElementById(id);
   const hud = el('hud');
@@ -740,6 +806,123 @@
   }
   loadRecords();
 
+  // ---------- VANSKELIGHETSGRAD + GARASJE/MESTERSKAP PERSISTENS ----------
+  const GARAGE_KEY = 'supercars2_garage_v1';
+  const DIFFICULTIES = [
+    { key: 'lett', label: 'LETT', mul: 0.93 },
+    { key: 'medium', label: 'MEDIUM', mul: 1.00 },
+    { key: 'vanskelig', label: 'VANSKELIG', mul: 1.07 }
+  ];
+  let difficultyIdx = 1;          // standard MEDIUM
+  let savedGarage = null;         // rådata fra localStorage
+  let championshipActive = false; // true når et mesterskap pågår
+  const difficultyMul = () => DIFFICULTIES[difficultyIdx].mul;
+
+  function loadGarage() {
+    try {
+      const raw = localStorage.getItem(GARAGE_KEY);
+      if (!raw) return;
+      const p = JSON.parse(raw);
+      if (!p || typeof p !== 'object') return;
+      const dIdx = DIFFICULTIES.findIndex(d => d.key === p.difficulty);
+      if (dIdx >= 0) difficultyIdx = dIdx;
+      if (Array.isArray(p.playerStates) && p.playerStates.length) savedGarage = p;
+    } catch (_) { savedGarage = null; }
+  }
+
+  function saveGarage() {
+    if (!championshipActive) return;
+    try {
+      const payload = {
+        v: 1,
+        difficulty: DIFFICULTIES[difficultyIdx].key,
+        numPlayers,
+        trackIndex: currentTrackIndex,
+        racesDone: champRacesDone,
+        playerStates: playerStates.map(ps => Object.assign({}, ps)),
+        champPoints: Object.assign({}, champPoints)
+      };
+      localStorage.setItem(GARAGE_KEY, JSON.stringify(payload));
+      savedGarage = payload;
+    } catch (_) { /* ignore */ }
+  }
+
+  function saveDifficultyOnly() {
+    try {
+      const base = Object.assign({}, savedGarage || {}, { difficulty: DIFFICULTIES[difficultyIdx].key });
+      localStorage.setItem(GARAGE_KEY, JSON.stringify(base));
+      savedGarage = base;
+    } catch (_) { /* ignore */ }
+  }
+
+  function clearGarage() {
+    championshipActive = false;
+    savedGarage = null;
+    try { localStorage.removeItem(GARAGE_KEY); } catch (_) { /* ignore */ }
+  }
+
+  const hasSavedChampionship = () => !!(savedGarage && Array.isArray(savedGarage.playerStates) && savedGarage.playerStates.length);
+
+  // Gjenopptar lagret mesterskap: antall spillere, bane, cash, oppgraderinger og stilling.
+  function applySavedGarage() {
+    if (!hasSavedChampionship()) return false;
+    const g = savedGarage;
+    numPlayers = g.numPlayers === 2 ? 2 : 1;
+    currentTrackIndex = clamp(Number(g.trackIndex) || 0, 0, TRACKS.length - 1);
+    playerStates = g.playerStates.slice(0, numPlayers).map((ps, i) => {
+      const base = makePlayerState(ps.label || `SPILLER ${i + 1}`);
+      return Object.assign(base, ps);
+    });
+    while (playerStates.length < numPlayers) playerStates.push(makePlayerState(`SPILLER ${playerStates.length + 1}`));
+    champPoints = {};
+    DRIVERS.forEach(d => {
+      const nm = (d.humanSlot === 1 && numPlayers === 1) ? 'R. Sterling' : d.name;
+      champPoints[nm] = 0;
+    });
+    if (g.champPoints && typeof g.champPoints === 'object') {
+      Object.keys(g.champPoints).forEach(nm => {
+        if (nm in champPoints) champPoints[nm] = Number(g.champPoints[nm]) || 0;
+      });
+    }
+    champRacesDone = clamp(Number(g.racesDone) || 0, 0, TRACKS.length);
+    championshipActive = true;
+    return true;
+  }
+
+  // Sammenlagtstilling (samme regler som showChampionshipEnd)
+  function championshipStandings() {
+    const rows = DRIVERS.map(d => {
+      const nm = (d.humanSlot === 1 && numPlayers === 1) ? 'R. Sterling' : d.name;
+      return { name: nm, pts: champPoints[nm] || 0, human: d.humanSlot >= 0 && d.humanSlot < numPlayers };
+    });
+    rows.sort((a, b) => b.pts - a.pts || a.name.localeCompare(b.name));
+    return rows;
+  }
+
+  // Viser topp 3 + spillernes plass i resultat/garasje
+  function renderStandings(targetId) {
+    const box = el(targetId);
+    if (!box) return;
+    if (!championshipActive || !Object.keys(champPoints).length) {
+      box.classList.add('hidden');
+      return;
+    }
+    box.classList.remove('hidden');
+    const rows = championshipStandings();
+    const shown = rows.slice(0, 3);
+    rows.forEach(r => { if (r.human && shown.indexOf(r) < 0) shown.push(r); });
+    shown.sort((a, b) => rows.indexOf(a) - rows.indexOf(b));
+    const left = Math.max(0, TRACKS.length - champRacesDone);
+    let html = `<div class="std-title">Sammenlagt — ${champRacesDone} av ${TRACKS.length} løp kjørt${left ? '' : ' (FERDIG)'}</div>`;
+    shown.forEach(r => {
+      const pos = rows.indexOf(r) + 1;
+      html += `<div class="std-row${r.human ? ' std-me' : ''}"><span>${pos}.</span><span>${r.name}</span><span class="std-pts">${r.pts} p</span></div>`;
+    });
+    box.innerHTML = html;
+  }
+
+  loadGarage();
+
   // ---------- AUDIO ENGINE ----------
   class SoundEngine {
     constructor() {
@@ -748,6 +931,8 @@
       this.engineOsc = null;
       this.engineSub = null;
       this.engineGain = null;
+      this.skidGain = null;
+      this.skidFilter = null;
     }
     unlock() {
       if (!this.ctx) {
@@ -755,6 +940,7 @@
         if (!AC) return;
         this.ctx = new AC();
         this.setupEngine();
+        this.setupSkid();
       }
       if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
     }
@@ -776,11 +962,39 @@
       this.engineOsc.start();
       this.engineSub.start();
     }
+    setupSkid() {
+      if (!this.ctx || this.skidGain) return;
+      try {
+        const dur = 0.5;
+        const bufSize = Math.floor(this.ctx.sampleRate * dur);
+        const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) d[i] = Math.random() * 2 - 1;
+
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+
+        this.skidFilter = this.ctx.createBiquadFilter();
+        this.skidFilter.type = 'bandpass';
+        this.skidFilter.frequency.value = 1600;
+        this.skidFilter.Q.value = 3.8;
+
+        this.skidGain = this.ctx.createGain();
+        this.skidGain.gain.value = 0;
+
+        src.connect(this.skidFilter);
+        this.skidFilter.connect(this.skidGain);
+        this.skidGain.connect(this.ctx.destination);
+        src.start();
+      } catch (_) { /* audio fallback */ }
+    }
     updateEngine(speedRatio, active, nitro = false) {
       if (!this.engineGain || !this.ctx) return;
       const now = this.ctx.currentTime;
       if (!this.enabled || !active) {
         this.engineGain.gain.setTargetAtTime(0, now, 0.08);
+        if (this.skidGain) this.skidGain.gain.setTargetAtTime(0, now, 0.04);
         return;
       }
       const base = 46 + speedRatio * (nitro ? 155 : 112);
@@ -788,12 +1002,27 @@
       this.engineSub.frequency.setTargetAtTime(base * 0.5, now, 0.05);
       this.engineGain.gain.setTargetAtTime(0.028 + speedRatio * 0.028, now, 0.06);
     }
+    updateSkid(intensity, active) {
+      if (!this.ctx) return;
+      if (!this.skidGain) this.setupSkid();
+      if (!this.skidGain) return;
+      const now = this.ctx.currentTime;
+      if (!this.enabled || !active || intensity <= 0.05) {
+        this.skidGain.gain.setTargetAtTime(0, now, 0.04);
+        return;
+      }
+      const targetGain = clamp(intensity * 0.068, 0, 0.068);
+      const targetFreq = 1200 + intensity * 900;
+      this.skidGain.gain.setTargetAtTime(targetGain, now, 0.03);
+      this.skidFilter.frequency.setTargetAtTime(targetFreq, now, 0.04);
+    }
     toggle() {
       this.enabled = !this.enabled;
       try { localStorage.setItem(SOUND_KEY, this.enabled ? 'on' : 'off'); } catch (_) { /* ignore */ }
       audioBtn.textContent = this.enabled ? '🔊 Lyd: PÅ' : '🔇 Lyd: AV';
-      if (!this.enabled && this.engineGain && this.ctx) {
-        this.engineGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
+      if (!this.enabled && this.ctx) {
+        if (this.engineGain) this.engineGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
+        if (this.skidGain) this.skidGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
       }
     }
     beep(freq = 440, dur = 0.12, type = 'square', vol = 0.07) {
@@ -1292,8 +1521,12 @@
   let finishTimer = -1;
   let countdownTimer = 0;
   let lastBeepSec = 4;
-  let cams = [{ x: 500, y: 300, shake: 0 }, { x: 500, y: 300, shake: 0 }];
+  let cams = [
+    { x: 500, y: 300, shake: 0, zoom: 1 },
+    { x: 500, y: 300, shake: 0, zoom: 1 }
+  ];
   let champPoints = {};
+  let champRacesDone = 0;
 
   function makePlayerState(label) {
     return {
@@ -1311,10 +1544,13 @@
     playerStates = [makePlayerState('SPILLER 1')];
     if (numPlayers === 2) playerStates.push(makePlayerState('SPILLER 2'));
     champPoints = {};
+    champRacesDone = 0;
     DRIVERS.forEach((d, idx) => {
       const nm = (idx === 1 && numPlayers === 1) ? 'R. Sterling' : d.name;
       champPoints[nm] = 0;
     });
+    championshipActive = true;
+    saveGarage();
   }
 
   function applyArmorMax(ps) {
@@ -1391,8 +1627,8 @@
 
     const h0 = cars.find(c => c.humanSlot === 0) || cars[0];
     const h1 = cars.find(c => c.humanSlot === 1) || h0;
-    cams[0] = { x: h0.x, y: h0.y, shake: 0 };
-    cams[1] = { x: h1.x, y: h1.y, shake: 0 };
+    cams[0] = { x: h0.x, y: h0.y, shake: 0, zoom: 1 };
+    cams[1] = { x: h1.x, y: h1.y, shake: 0, zoom: 1 };
   }
 
   function syncPauseBtn() {
@@ -1419,12 +1655,15 @@
     hideAllOverlays();
     titleScreen.classList.remove('hidden');
     hud.classList.add('hidden');
+    el('diffBtn').textContent = `Vanskelighet: ${DIFFICULTIES[difficultyIdx].label}`;
+    el('continueBtn').classList.toggle('hidden', !hasSavedChampionship());
     sfx.updateEngine(0, false);
     syncPauseBtn();
   }
 
   function startRace(trackIdx) {
     currentTrackIndex = trackIdx;
+    championshipActive = true;
     buildTrack(trackIdx);
     spawnCars(false);
     hideAllOverlays();
@@ -1434,17 +1673,100 @@
     } else {
       hud.classList.add('hidden');
     }
+    el('hudHb').classList.add('hidden');
     countdownEl.classList.remove('hidden');
     mode = 'countdown';
     countdownTimer = 3.2;
     lastBeepSec = 4;
     if (numPlayers === 1) updateHud();
     syncPauseBtn();
+    saveGarage();
   }
 
   // ---------- INPUT ----------
   const keys = {};
-  const touchState = { up: false, down: false, left: false, right: false };
+  const touchState = { up: false, down: false, left: false, right: false, handbrake: false };
+
+  // ---------- GAMEPAD API (1P & 2P Splitscreen + Haptikk) ----------
+  const gpPrevButtons = [{}, {}];
+  let gamepadsConnected = 0;
+
+  window.addEventListener('gamepadconnected', e => {
+    gamepadsConnected++;
+    sfx.unlock();
+    const targetCar = cars.find(c => c.humanSlot === (e.gamepad.index === 0 ? 0 : 1));
+    if (targetCar) addFloatText(targetCar.x, targetCar.y - 32, '🎮 KONTROLLER TILKOBLET', '#38bdf8');
+  });
+
+  window.addEventListener('gamepaddisconnected', () => {
+    gamepadsConnected = Math.max(0, gamepadsConnected - 1);
+  });
+
+  function rumbleGamepad(slot, duration = 160, weak = 0.4, strong = 0.6) {
+    if (!navigator.getGamepads) return;
+    const gps = navigator.getGamepads();
+    const gp = gps && gps[slot];
+    if (gp && gp.vibrationActuator && typeof gp.vibrationActuator.playEffect === 'function') {
+      gp.vibrationActuator.playEffect('dual-rumble', {
+        startDelay: 0,
+        duration,
+        weakMagnitude: clamp(weak, 0, 1),
+        strongMagnitude: clamp(strong, 0, 1)
+      }).catch(() => {});
+    }
+  }
+
+  function getGamepadInput(slot) {
+    if (!navigator.getGamepads) return null;
+    const gps = navigator.getGamepads();
+    if (!gps) return null;
+    const gp = gps[slot] || (slot === 0 && numPlayers === 1 ? (gps[0] || gps[1]) : null);
+    if (!gp || !gp.connected) return null;
+
+    const btn = idx => (gp.buttons[idx] && (gp.buttons[idx].pressed || gp.buttons[idx].value > 0.35));
+    const btnVal = idx => (gp.buttons[idx] ? gp.buttons[idx].value : 0);
+
+    // Styre-akse: venstre analogstikke eller D-pad
+    let steer = 0;
+    const axisX = gp.axes[0] || 0;
+    if (Math.abs(axisX) > 0.16) steer = (axisX > 0 ? (axisX - 0.16) : (axisX + 0.16)) / 0.84;
+    if (btn(14)) steer = -1;
+    if (btn(15)) steer = 1;
+
+    // Gass / brems: høyre/venstre trigger eller A/B/D-pad/stikke
+    let throttle = 0;
+    const axisY = gp.axes[1] || 0;
+    if (axisY < -0.18 || btn(12) || btn(0)) throttle += 1;
+    const rt = btnVal(7);
+    if (rt > 0.15) throttle += rt;
+
+    if (axisY > 0.18 || btn(13) || btn(1)) throttle -= 0.7;
+    const lt = btnVal(6);
+    if (lt > 0.15) throttle -= lt * 0.7;
+
+    throttle = clamp(throttle, -1, 1);
+
+    // Håndbrekk: LB (knapp 4)
+    const handbrake = btn(4);
+
+    // Enkelt-trykk handlinger
+    const prev = gpPrevButtons[slot] || (gpPrevButtons[slot] = {});
+    const pressedNow = k => {
+      const isDown = btn(k);
+      const wasDown = !!prev[k];
+      prev[k] = isDown;
+      return isDown && !wasDown;
+    };
+
+    if (mode === 'race') {
+      if (pressedNow(5)) handleAction(slot, 'missile'); // RB
+      if (pressedNow(2)) handleAction(slot, 'mine');    // X / Square
+      if (pressedNow(3)) handleAction(slot, 'nitro');   // Y / Triangle
+      if (pressedNow(8) || pressedNow(9)) togglePause(); // Start / Select
+    }
+
+    return { steer, throttle, handbrake };
+  }
 
   function handleAction(slot, type) {
     if (mode !== 'race') return;
@@ -1462,10 +1784,11 @@
     if (!keys[k]) {
       if (k === 'm') sfx.toggle();
       if ((k === 'p' || k === 'escape') && (mode === 'race' || mode === 'pause')) togglePause();
+      if (k === 'f11') { e.preventDefault(); toggleFullscreen(); }
       if (mode === 'race') {
         if (numPlayers === 1) {
           if (k === ' ' || k === 'f') handleAction(0, 'missile');
-          if (k === 'x' || k === 'q' || k === 'shift') handleAction(0, 'mine');
+          if (k === 'x' || k === 'q') handleAction(0, 'mine');
           if (k === 'c' || k === 'e') handleAction(0, 'nitro');
         } else {
           // 2P splitscreen controls (zero overlap!)
@@ -1482,10 +1805,10 @@
   });
   window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 
-  // Clear held keys when the window loses focus, and auto-pause an active race
+  // Slipp aldri gassen etter alt-tab / tap av fokus, og auto-pause pågående løp
   function releaseAllInput() {
     for (const k in keys) keys[k] = false;
-    touchState.up = touchState.down = touchState.left = touchState.right = false;
+    touchState.up = touchState.down = touchState.left = touchState.right = touchState.handbrake = false;
   }
   function autoPause() {
     releaseAllInput();
@@ -1493,6 +1816,7 @@
   }
   window.addEventListener('blur', autoPause);
   document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+  window.addEventListener('focus', releaseAllInput);
 
   // Touch buttons binding
   document.querySelectorAll('.tbtn').forEach(btn => {
@@ -1576,7 +1900,10 @@
     car.nitro--; car.nitroTimer = 1.65;
     if (car.isPlayer) playerStates[car.humanSlot].nitro = car.nitro;
     addFloatText(car.x, car.y - 26, 'NITRO!', '#38bdf8');
-    if (car.isPlayer) sfx.nitro();
+    if (car.isPlayer) {
+      sfx.nitro();
+      rumbleGamepad(car.humanSlot, 180, 0.3, 0.6);
+    }
   }
 
   function damageCar(car, amt, attacker, reason = 'TREFF') {
@@ -1586,6 +1913,7 @@
     if (car.isPlayer) {
       playerStates[car.humanSlot].hp = Math.max(0, Math.round(car.hp));
       cams[car.humanSlot].shake = Math.max(cams[car.humanSlot].shake, 7);
+      rumbleGamepad(car.humanSlot, 200, 0.6, 0.85);
     }
     if (attacker && attacker.isPlayer && car !== attacker) {
       const bonus = reason === 'MINE' ? 200 : 120;
@@ -1599,7 +1927,10 @@
       addParticles(car.x, car.y, 36, '#f97316', 250, 0.85, 7);
       addParticles(car.x, car.y, 18, '#fde047', 160, 0.5, 5);
       addParticles(car.x, car.y, 16, '#1e293b', 90, 1.1, 8);
-      if (car.isPlayer) cams[car.humanSlot].shake = 16;
+      if (car.isPlayer) {
+        cams[car.humanSlot].shake = 16;
+        rumbleGamepad(car.humanSlot, 420, 0.85, 1.0);
+      }
       sfx.explosion(true);
       if (attacker && attacker.isPlayer && car !== attacker) {
         const ps = playerStates[attacker.humanSlot];
@@ -1623,6 +1954,52 @@
     }
   }
 
+  // ---------- TUNING: KJØREFØLELSE / AI / SKADE ----------
+  // Kamera look-ahead: hvor langt foran bilen kameraet ser, per px/s fart
+  const CAM_LOOKAHEAD_PER_SPEED = 0.45;  // target = pos + normalize(vel) * clamp(speed*0.45, 0, CAM_LOOKAHEAD_MAX)
+  const CAM_LOOKAHEAD_MAX = 190;
+  const CAM_FOLLOW_RATE = 8;             // lerp-hastighet (pr. sekund) mot målet
+  const CAM_ZOOM_MIN = 0.90;             // dynamisk zoom ved toppfart
+  const CAM_ZOOM_RATE = 3;               // hvor fort zoomen følger farten
+  const CAM_SPEED_REF = 420;             // fart som gir full utzoom
+
+  // Svingrate: understyring over UNDERSTEER_START, styringsrampe, håndbrekk
+  const UNDERSTEER_START = 240;          // px/s der svingraten begynner å falle
+  const UNDERSTEER_MIN = 0.55;           // andel av svingrate ved toppfart
+  const STEER_RAMP_TC = 0.12;            // tidskonstant for ratState (s)
+  const HANDBRAKE_GRIP_MUL = 0.40;       // grep under håndbrekk
+  const HANDBRAKE_TURN_MUL = 1.25;       // +25 % svingrate under håndbrekk
+  const HANDBRAKE_DRAG = 0.9;            // ekstra fartsdemping under sladd (1/s)
+
+  // Skade påvirker ytelse
+  const DMG_HEAVY_HP = 0.50;             // hp < 50 % → tung skade
+  const DMG_CRIT_HP = 0.25;              // hp < 25 % → kritisk
+  const DMG_HEAVY_SPD = 0.92;
+  const DMG_CRIT_SPD = 0.82;
+  const DMG_HEAVY_GRIP = 0.90;
+  const DMG_CRIT_GRIP = 0.78;
+
+  // Bil-mot-bil-kollisjon
+  const COLL_DMG_PER_RELSPD = 0.035;     // hp per px/s relativ fart (≈7 hp ved 200)
+  const COLL_SPIN_K = 0.0009;            // vinkelmoment-faktor
+  const COLL_SPIN_MAX = 0.09;            // maks rotasjon per treff (rad)
+  const COLL_FRONT_DOT = 0.35;           // front-treff terskel
+  const COLL_ATTACK_DMG = 1.35;          // angriper gir
+  const COLL_VICTIM_DMG = 0.75;          // angriper tar
+
+  // AI-vanskelighet
+  const AI_TARGET_RATIO = 0.97;          // AI-toppfart vs. tilsvarende spillertoppede (MEDIUM)
+  const AI_SKILL_REF = 0.95;             // AI med denne skill'en matcher AI_TARGET_RATIO
+  const AI_RUBBER_SLOW = 0.94;           // AI foran spiller dempes
+  const AI_RUBBER_FAST = 1.06;           // AI bak spilleren presses
+  const AI_FIRE_RATE = 0.40;             // samme skytestans som spilleren
+
+  // Vrakstraff
+  const DEATH_CASH_FRAC = 0.25;
+  const DEATH_CASH_MIN = 100;
+  const DEATH_CASH_MAX = 800;
+  const DEATH_RESPAWN_HP = 0.60;
+
   // ---------- PHYSICS ----------
   function updateCar(car, dt) {
     if (car.fireCooldown > 0) car.fireCooldown -= dt;
@@ -1640,7 +2017,13 @@
     }
 
     let throttle = 0, steer = 0;
+    let gpInput = null;
     if (car.isPlayer && !car.finished) {
+      gpInput = getGamepadInput(car.humanSlot);
+      if (gpInput) {
+        throttle = gpInput.throttle;
+        steer = gpInput.steer;
+      }
       if (car.humanSlot === 0) {
         if (keys['w'] || touchState.up || (numPlayers === 1 && keys['arrowup'])) throttle += 1;
         if (keys['s'] || touchState.down || (numPlayers === 1 && keys['arrowdown'])) throttle -= 0.7;
@@ -1652,6 +2035,8 @@
         if (keys['j'] || keys['arrowleft']) steer -= 1;
         if (keys['l'] || keys['arrowright']) steer += 1;
       }
+      throttle = clamp(throttle, -1, 1);
+      steer = clamp(steer, -1, 1);
     } else {
       const ai = computeAI(car, dt);
       throttle = ai.throttle; steer = ai.steer;
@@ -1667,7 +2052,10 @@
         car.z = 0; car.vz = 0;
         if (wasAir) {
           addParticles(car.x, car.y, 8, currentTrack.def.theme.shoulder, 90, 0.35, 4);
-          if (car.isPlayer) cams[car.humanSlot].shake = Math.max(cams[car.humanSlot].shake, 4.5);
+          if (car.isPlayer) {
+            cams[car.humanSlot].shake = Math.max(cams[car.humanSlot].shake, 4.5);
+            rumbleGamepad(car.humanSlot, 120, 0.4, 0.25);
+          }
         }
       }
     }
@@ -1748,11 +2136,35 @@
     const trackDot = Math.cos(car.angle) * near.pt.tx + Math.sin(car.angle) * near.pt.ty;
     car.wrongWay = car.isPlayer && !car.finished && trackDot < -0.55 && car.speed > 60;
 
+    // Håndbrekk: SHIFT (begge spillere), B (P2), touch 🛑 eller LB på kontroller — gir kontrollert sladd
+    car.handbrake = !!(car.isPlayer && !car.finished && !airborne &&
+      (keys['shift'] || touchState.handbrake || (car.humanSlot === 1 && keys['b']) || (gpInput && gpInput.handbrake)));
+
+    // Styringsrampe: rå input går gjennom et eksponentielt filter (tidskonstant 0.12 s)
+    const steerTarget = clamp(steer, -1, 1);
+    car.ratState = (car.ratState || 0) + (steerTarget - (car.ratState || 0)) * Math.min(1, dt / STEER_RAMP_TC);
+    if (Math.abs(car.ratState) < 0.002) car.ratState = 0;
+    const rat = car.ratState;
+
+    // Skadetilstand påvirker ytelsen
+    const hpFrac = clamp(car.hp / Math.max(1, car.maxHp), 0, 1);
+    const dmgSpdMul = hpFrac < DMG_CRIT_HP ? DMG_CRIT_SPD : (hpFrac < DMG_HEAVY_HP ? DMG_HEAVY_SPD : 1);
+    const dmgGripMul = hpFrac < DMG_CRIT_HP ? DMG_CRIT_GRIP : (hpFrac < DMG_HEAVY_HP ? DMG_HEAVY_GRIP : 1);
+
     // Handling physics
     const baseMaxSpd = 355 + (car.engineLv - 1) * 28;
-    const maxSpd = baseMaxSpd * (car.isPlayer ? 1.03 : car.skill) * (car.nitroTimer > 0 ? 1.38 : 1.0);
-    const accel = (390 + (car.engineLv - 1) * 42) * (car.isPlayer ? 1.04 : car.skill) * (car.nitroTimer > 0 ? 1.9 : 1.0);
-    const turnRate = (3.05 + (car.gripLv - 1) * 0.22) * (airborne ? 0.25 : 1.0);
+    // AI-fart: skill 0.95 * AI_TARGET_RATIO matcher spillerens 1.03 på MEDIUM
+    const aiPace = (1.03 * AI_TARGET_RATIO) * (car.skill / AI_SKILL_REF) * difficultyMul();
+    const paceMul = car.isPlayer ? 1.03 : aiPace;
+    const maxSpd = baseMaxSpd * paceMul * (car.nitroTimer > 0 ? 1.38 : 1.0) * dmgSpdMul;
+    const accel = (390 + (car.engineLv - 1) * 42) * (car.isPlayer ? 1.04 : aiPace) * (car.nitroTimer > 0 ? 1.9 : 1.0);
+
+    // Understyring: svingraten faller lineært fra UNDERSTEER_START til UNDERSTEER_MIN ved toppfart
+    const understeer = 1 - clamp((Math.abs(car.speed) - UNDERSTEER_START) / Math.max(60, maxSpd - UNDERSTEER_START), 0, 1) * (1 - UNDERSTEER_MIN);
+    const turnRate = (3.05 + (car.gripLv - 1) * 0.22)
+      * (airborne ? 0.25 : 1.0)
+      * understeer
+      * (car.handbrake ? HANDBRAKE_TURN_MUL : 1.0);
 
     const fx = Math.cos(car.angle), fy = Math.sin(car.angle);
     const rx = -fy, ry = fx;
@@ -1776,18 +2188,20 @@
     if (car.oilSpinTimer > 0 && !airborne) {
       car.angle += Math.sin(car.oilSpinTimer * 18) * 5.2 * dt;
     } else {
-      car.angle += steer * turnRate * spdFactor * dirSign * dt;
+      car.angle += rat * turnRate * spdFactor * dirSign * dt;
     }
 
     if (car.nitroTimer > 0) throttle = Math.max(throttle, 1);
     if (!airborne) fwd += throttle * accel * dt;
+    if (car.handbrake) fwd *= Math.exp(-HANDBRAKE_DRAG * dt);
 
     const roadDrag = airborne ? 0.12 : (onOffroad ? 2.1 : 0.72);
     fwd *= Math.exp(-roadDrag * dt);
     if (throttle === 0 && Math.abs(fwd) < 8 && !airborne) fwd = 0;
     fwd = clamp(fwd, -160, onOffroad ? maxSpd * 0.66 : maxSpd);
 
-    let grip = airborne ? 0.4 : (5.6 + (car.gripLv - 1) * 0.75) * currentTrack.def.gripMul;
+    let grip = airborne ? 0.4 : (5.6 + (car.gripLv - 1) * 0.75) * currentTrack.def.gripMul * dmgGripMul;
+    if (car.handbrake) grip *= HANDBRAKE_GRIP_MUL;
     if (onOffroad) grip *= 0.65;
     if (car.oilSpinTimer > 0) grip *= 0.22;
     lat *= Math.exp(-grip * dt);
@@ -1801,12 +2215,20 @@
     car.speed = Math.hypot(car.vx, car.vy);
 
     // Skid marks / particles
-    if (!airborne && Math.abs(lat) > 70 && car.speed > 90 && raceTime - car.lastSkidTime > 0.025) {
+    const isDrifting = !airborne && (Math.abs(lat) > 65 || (car.handbrake && car.speed > 50));
+    car.driftIntensity = isDrifting ? clamp((Math.abs(lat) - 45) / 120 + (car.handbrake ? 0.35 : 0), 0, 1) : 0;
+    if (isDrifting && car.speed > 75 && raceTime - car.lastSkidTime > 0.025) {
       car.lastSkidTime = raceTime;
       const rearX = car.x - nfx * 13, rearY = car.y - nfy * 13;
       skidCtx.fillStyle = onOffroad ? 'rgba(92, 68, 36, 0.35)' : 'rgba(15, 15, 18, 0.38)';
       skidCtx.fillRect(rearX + nrx * 8 - 2, rearY + nry * 8 - 2, 4, 4);
       skidCtx.fillRect(rearX - nrx * 8 - 2, rearY - nry * 8 - 2, 4, 4);
+
+      // Dekkrøyk ved kraftig sladd / håndbrekk
+      if (!onOffroad && Math.random() < 0.65) {
+        addParticles(rearX + nrx * 8, rearY + nry * 8, 1, 'rgba(226, 232, 240, 0.45)', 24, 0.35, 3.5);
+        addParticles(rearX - nrx * 8, rearY - nry * 8, 1, 'rgba(226, 232, 240, 0.45)', 24, 0.35, 3.5);
+      }
     }
     if (onOffroad && car.speed > 70 && Math.random() < 0.45) {
       addParticles(car.x - nfx * 14, car.y - nfy * 14, 1, currentTrack.def.theme.shoulder, 35, 0.35, 4);
@@ -1880,8 +2302,8 @@
       if (humans.length > 0) {
         const ref = humans[0];
         const gap = car.progress - ref.progress;
-        if (gap > 28) throttle *= 0.88;
-        else if (gap < -32) throttle *= 1.08;
+        if (gap > 28) throttle *= AI_RUBBER_SLOW;
+        else if (gap < -32) throttle *= AI_RUBBER_FAST;
       }
     }
 
@@ -1940,10 +2362,26 @@
             a.vx -= nx * imp; a.vy -= ny * imp;
             b.vx += nx * imp; b.vy += ny * imp;
             if (-relN > 100) {
+              const relSpd = -relN;
+              // Vinkelmoment: relativ sidefart gir begge biler rotasjon (klemt per treff)
+              const relT = rvx * -ny + rvy * nx;
+              const spin = clamp(COLL_SPIN_K * relSpd * (relT >= 0 ? 1 : -1), -COLL_SPIN_MAX, COLL_SPIN_MAX);
+              if (!a.dead) a.angle -= spin;
+              if (!b.dead) b.angle += spin;
+
+              // Angriperfordel: bilen som treffer med fronten gir mer enn den tar
+              const relHyp = Math.max(1, Math.hypot(rvx, rvy));
+              const dotA = (Math.cos(a.angle) * -rvx + Math.sin(a.angle) * -rvy) / relHyp;
+              const dotB = (Math.cos(b.angle) * rvx + Math.sin(b.angle) * rvy) / relHyp;
+              const aAtt = dotA > COLL_FRONT_DOT, bAtt = dotB > COLL_FRONT_DOT;
+              const base = relSpd * COLL_DMG_PER_RELSPD;
+              const dmgA = base * (aAtt ? COLL_VICTIM_DMG : 1) * (bAtt ? COLL_ATTACK_DMG : 1);
+              const dmgB = base * (bAtt ? COLL_VICTIM_DMG : 1) * (aAtt ? COLL_ATTACK_DMG : 1);
+
               addParticles((a.x + b.x) * 0.5, (a.y + b.y) * 0.5, 5, '#fde047', 110, 0.2, 2.5);
               if (!a.isDemo) {
-                damageCar(a, -relN * 0.035, null);
-                damageCar(b, -relN * 0.035, null);
+                damageCar(a, dmgA, null);
+                damageCar(b, dmgB, null);
                 if (a.isPlayer || b.isPlayer) sfx.hit();
               }
             }
@@ -2068,6 +2506,8 @@
       const activeCars = cars.filter(c => c.isPlayer && !c.dead && !c.finished);
       const maxSpdRatio = activeCars.length > 0 ? Math.max(...activeCars.map(c => c.speed / 440)) : 0;
       sfx.updateEngine(clamp(maxSpdRatio, 0, 1), activeCars.length > 0, activeCars.some(c => c.nitroTimer > 0));
+      const maxSkidRatio = activeCars.length > 0 ? Math.max(...activeCars.map(c => c.driftIntensity || 0)) : 0;
+      sfx.updateSkid(maxSkidRatio, activeCars.length > 0);
     } else {
       render();
     }
@@ -2077,8 +2517,17 @@
   function updateCameras(dt) {
     for (let s = 0; s < (mode === 'title' ? 1 : numPlayers); s++) {
       const target = cars.find(c => c.humanSlot === s) || cars[0];
-      cams[s].x = lerp(cams[s].x, target.x + target.vx * 0.25, dt * 6.5);
-      cams[s].y = lerp(cams[s].y, target.y + target.vy * 0.25, dt * 6.5);
+      // Look-ahead: kameraet ser fremover langs fartsretningen, ikke bare på bilen
+      const spd = Math.hypot(target.vx, target.vy);
+      const lookAhead = clamp(spd * CAM_LOOKAHEAD_PER_SPEED, 0, CAM_LOOKAHEAD_MAX);
+      let dx = 0, dy = 0;
+      if (spd > 1) { dx = target.vx / spd; dy = target.vy / spd; }
+      const k = Math.min(1, dt * CAM_FOLLOW_RATE);
+      cams[s].x = lerp(cams[s].x, target.x + dx * lookAhead, k);
+      cams[s].y = lerp(cams[s].y, target.y + dy * lookAhead, k);
+      // Svak dynamisk utzoom: 1.0 i ro → CAM_ZOOM_MIN ved toppfart
+      const zTarget = lerp(1, CAM_ZOOM_MIN, clamp(spd / CAM_SPEED_REF, 0, 1));
+      cams[s].zoom = lerp(cams[s].zoom == null ? 1 : cams[s].zoom, zTarget, Math.min(1, dt * CAM_ZOOM_RATE));
       cams[s].shake = Math.max(0, cams[s].shake - dt * 28);
     }
   }
@@ -2110,6 +2559,14 @@
     const sy = (Math.random() - 0.5) * cam.shake;
     const camX = clamp(cam.x - vw / 2, 0, WORLD_W - vw) + sx;
     const camY = clamp(cam.y - vh / 2, 0, WORLD_H - vh) + sy;
+
+    // Dynamisk zoom rundt viewportens midtpunkt (påvirker bare verden, ikke HUD)
+    const zoom = cam.zoom || 1;
+    if (zoom !== 1) {
+      ctx.translate(vx + vw / 2, vy + vh / 2);
+      ctx.scale(zoom, zoom);
+      ctx.translate(-(vx + vw / 2), -(vy + vh / 2));
+    }
 
     ctx.translate(vx - camX, vy - camY);
     ctx.drawImage(trackCanvas, 0, 0);
@@ -2356,8 +2813,14 @@
     el('hudBest').textContent = records.bestLaps[String(currentTrack.index)] ? formatLapTime(records.bestLaps[String(currentTrack.index)]) : '--:--.--';
     el('hudTrack').textContent = currentTrack.def.name;
     el('hudCash').textContent = `$${ps.cash}`;
-    el('hudHp').style.width = `${clamp((pc.hp / pc.maxHp) * 100, 0, 100)}%`;
+    const hpPct = clamp((pc.hp / pc.maxHp) * 100, 0, 100);
+    const hpBar = el('hudHp');
+    hpBar.style.width = `${hpPct}%`;
+    // Skadetilstand varsles på HP-baren: <50 % warn, <25 % kritisk (pulserende rød)
+    hpBar.classList.toggle('warn', hpPct < DMG_HEAVY_HP * 100 && hpPct >= DMG_CRIT_HP * 100);
+    hpBar.classList.toggle('crit', hpPct < DMG_CRIT_HP * 100);
     el('hudSpeed').textContent = Math.round(pc.speed * 0.48);
+    el('hudHb').classList.toggle('hidden', !pc.handbrake);
     el('hudMissiles').textContent = pc.missiles;
     el('hudMines').textContent = pc.mines;
     el('hudNitro').textContent = pc.nitro;
@@ -2375,14 +2838,24 @@
     const ranking = updateRanking();
     const ptsTable = [10, 6, 4, 3, 2, 1];
     ranking.forEach((c, idx) => {
+      c.deathLoss = 0;
       if (!c.dead) champPoints[c.name] = (champPoints[c.name] || 0) + ptsTable[idx];
       if (c.isPlayer) {
         const ps = playerStates[c.humanSlot];
-        const prize = c.dead ? 100 : currentTrack.def.prizes[idx];
-        ps.cash += prize;
-        if (c.dead) ps.hp = Math.round(ps.maxHp * 0.5);
+        if (c.dead) {
+          // Vrak: mister 25 % av cash (min $100, maks $800), respawner med 60 % skrog
+          const loss = clamp(Math.round(ps.cash * DEATH_CASH_FRAC), DEATH_CASH_MIN, DEATH_CASH_MAX);
+          c.deathLoss = Math.min(ps.cash, loss);
+          ps.cash -= c.deathLoss;
+          ps.hp = Math.max(1, Math.round(ps.maxHp * DEATH_RESPAWN_HP));
+        } else {
+          ps.cash += currentTrack.def.prizes[idx];
+        }
       }
     });
+    champRacesDone = clamp(champRacesDone + 1, 0, TRACKS.length);
+    championshipActive = true;
+    saveGarage();
 
     const p1 = cars.find(c => c.humanSlot === 0);
     el('resTitle').textContent = numPlayers === 2
@@ -2401,12 +2874,13 @@
       if (c.humanSlot === 1) tr.className = 'p2-row';
       const best = Number.isFinite(c.bestLapTime) ? ` • Best: ${formatLapTime(c.bestLapTime)}` : '';
       const status = c.dead ? 'VRAK' : (c.finished ? `Mål (${formatTime(c.finishTime)})${best}` : `R${c.lap + 1}/${currentTrack.def.laps}${best}`);
-      const pr = c.dead ? '$100' : `$${currentTrack.def.prizes[i]}`;
+      const pr = c.dead ? (c.deathLoss ? `-$${c.deathLoss}` : '$0') : `$${currentTrack.def.prizes[i]}`;
       tr.innerHTML = `<td>${i + 1}</td><td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${c.color};margin-right:6px;"></span>${c.name}</td><td>${status}</td><td>${pr}</td>`;
       body.appendChild(tr);
     });
 
     el('resBonus').textContent = playerStates.map(ps => `${ps.label}: bonus +$${ps.combatBonus} (${ps.kills} ødelagt)`).join('  •  ');
+    renderStandings('resStandings');
 
     const allDead = cars.filter(c => c.isPlayer).every(c => c.dead);
     const isLast = currentTrack.index >= TRACKS.length - 1;
@@ -2425,6 +2899,7 @@
       ? `Neste bane: ${TRACKS[nextIdx].name} (${TRACKS[nextIdx].country})`
       : 'Siste bane fullført!';
     renderShop();
+    renderStandings('shopStandings');
     shopScreen.classList.remove('hidden');
   }
 
@@ -2471,7 +2946,7 @@
       btn.disabled = it.disabled || ps.cash < it.cost;
       btn.onclick = () => {
         sfx.unlock();
-        if (ps.cash >= it.cost && !it.disabled) { ps.cash -= it.cost; it.buy(); sfx.pickup(); renderShop(); }
+        if (ps.cash >= it.cost && !it.disabled) { ps.cash -= it.cost; it.buy(); sfx.pickup(); saveGarage(); renderShop(); }
       };
       box.appendChild(btn); grid.appendChild(box);
     }
@@ -2528,6 +3003,19 @@
     el('quickTrackBtn').textContent = `Bane: ${selectedStartTrack + 1} (${TRACKS[selectedStartTrack].name})`;
   };
   el('recordsBtn').onclick = () => { sfx.unlock(); openRecords(); };
+  // Vanskelighetsgrad: syklisk LETT → MEDIUM → VANSKELIG, lagres i localStorage
+  el('diffBtn').onclick = () => {
+    sfx.unlock();
+    difficultyIdx = (difficultyIdx + 1) % DIFFICULTIES.length;
+    el('diffBtn').textContent = `Vanskelighet: ${DIFFICULTIES[difficultyIdx].label}`;
+    saveDifficultyOnly();
+  };
+  // Fortsett lagret mesterskap på neste bane (cash, oppgraderinger og poeng beholdes)
+  el('continueBtn').onclick = () => {
+    sfx.unlock();
+    if (!applySavedGarage()) return;
+    startRace(clamp(champRacesDone, 0, TRACKS.length - 1));
+  };
   el('closeRecBtn').onclick = () => { hideAllOverlays(); titleScreen.classList.remove('hidden'); };
   el('clearRecBtn').onclick = () => {
     records = { bestChampScore: 0, bestLaps: {} };
@@ -2553,6 +3041,26 @@
   el('resumeBtn').onclick = () => togglePause();
   el('quitBtn').onclick = () => { sfx.updateEngine(0, false); startDemo(); };
   audioBtn.onclick = () => { sfx.unlock(); sfx.toggle(); };
+
+  const fullscreenBtn = el('fullscreenBtn');
+  function toggleFullscreen() {
+    sfx.unlock();
+    if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+      const wrap = el('wrap') || document.documentElement;
+      if (wrap.requestFullscreen) wrap.requestFullscreen().catch(() => {});
+      else if (wrap.webkitRequestFullscreen) wrap.webkitRequestFullscreen();
+    } else {
+      if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+    }
+  }
+  function updateFsLabel() {
+    const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    if (fullscreenBtn) fullscreenBtn.textContent = isFs ? '⛶ Lukk' : '⛶ Fullskjerm';
+  }
+  if (fullscreenBtn) fullscreenBtn.onclick = toggleFullscreen;
+  document.addEventListener('fullscreenchange', updateFsLabel);
+  document.addEventListener('webkitfullscreenchange', updateFsLabel);
 
   // Boot demo
   startDemo();
